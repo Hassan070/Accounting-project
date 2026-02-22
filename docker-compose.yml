@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:5.0
+    container_name: slou-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: slou
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - slou-network
+
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: slou-backend
+    ports:
+      - "5001:5000"
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://mongodb:27017/slou
+      JWT_SECRET: ${JWT_SECRET:-change_this_secret_in_production}
+      ADMIN_SECRET: ${ADMIN_SECRET:-change_this_admin_secret}
+      PORT: 5000
+    depends_on:
+      - mongodb
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    networks:
+      - slou-network
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: slou-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:5001/api
+    depends_on:
+      - backend
+    networks:
+      - slou-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  slou-network:
+    driver: bridge
